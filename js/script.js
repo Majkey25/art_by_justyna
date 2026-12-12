@@ -44,58 +44,50 @@ document.addEventListener('DOMContentLoaded', () => {
     function showModal(imageSrc, titleText, materialText) {
         modalImageElement.src = imageSrc;
         modalImageElement.alt = titleText;
+        zoomLensElement.style.backgroundImage = `url(${imageSrc})`;
         modalTitleElement.textContent = titleText;
         modalMaterialElement.textContent = materialText;
         modalElement.showModal();
     }
 
-    function hideModal() {
-        modalElement.close();
-        zoomLensElement.style.display = 'none';
-    }
-
-    closeButtonElement?.addEventListener('click', hideModal);
-
-    window.addEventListener('click', (event) => {
-        if (event.target === modalElement) {
-            hideModal();
+    modalElement.addEventListener('click', (event) => {
+        if (event.target === modalElement || closeButtonElement?.contains(event.target)) {
+            modalElement.close();
         }
     });
 
-    modalImageElement.addEventListener('mousemove', (event) => {
-        handleZoom(event);
-    });
+    modalElement.addEventListener('close', hideZoom);
+    window.addEventListener('resize', hideZoom);
+    modalImageElement.addEventListener('pointerdown', handleZoom);
+    modalImageElement.addEventListener('pointermove', handleZoom);
+    modalImageElement.addEventListener('pointerup', hideZoom);
+    modalImageElement.addEventListener('pointercancel', hideZoom);
+    modalImageElement.addEventListener('pointerleave', hideZoom);
 
-    modalImageElement.addEventListener('mouseleave', () => {
+    function hideZoom() {
         zoomLensElement.style.display = 'none';
-    });
-
-    function handleZoom(event) {
-        zoomLensElement.style.display = 'block';
-        const cursorPosition = getCursorPosition(event);
-        let positionX = cursorPosition.x - zoomLensElement.offsetWidth / 2;
-        let positionY = cursorPosition.y - zoomLensElement.offsetHeight / 2;
-
-        const maxX = modalImageElement.width - zoomLensElement.offsetWidth;
-        const maxY = modalImageElement.height - zoomLensElement.offsetHeight;
-
-        positionX = Math.min(Math.max(positionX, 0), maxX);
-        positionY = Math.min(Math.max(positionY, 0), maxY);
-
-        zoomLensElement.style.left = `${modalImageElement.offsetLeft + positionX}px`;
-        zoomLensElement.style.top = `${modalImageElement.offsetTop + positionY}px`;
-        zoomLensElement.style.backgroundImage = `url(${modalImageElement.src})`;
-        zoomLensElement.style.backgroundSize =
-            `${modalImageElement.width * zoomFactor}px ${modalImageElement.height * zoomFactor}px`;
-        zoomLensElement.style.backgroundPosition =
-            `-${positionX * zoomFactor}px -${positionY * zoomFactor}px`;
     }
 
-    function getCursorPosition(event) {
-        const rectangle = modalImageElement.getBoundingClientRect();
-        return {
-            x: event.pageX - rectangle.left - window.pageXOffset,
-            y: event.pageY - rectangle.top - window.pageYOffset
-        };
+    function handleZoom(event) {
+        if (!event.isPrimary || !modalImageElement.naturalWidth) return;
+
+        const { offsetX, offsetY } = event;
+        const { width, height, offsetLeft, offsetTop } = modalImageElement;
+        const size = Math.min(180, width, height);
+
+        // Center the lens and its magnified crop independently at the image edges.
+        function offset(point, length, scale = 1) {
+            return Math.max(0, Math.min(point * scale - size / 2, length * scale - size));
+        }
+
+        const { style } = zoomLensElement;
+        style.width = `${size}px`;
+        style.height = `${size}px`;
+        style.left = `${offsetLeft + offset(offsetX, width)}px`;
+        style.top = `${offsetTop + offset(offsetY, height)}px`;
+        style.backgroundSize = `${width * zoomFactor}px ${height * zoomFactor}px`;
+        style.backgroundPosition =
+            `-${offset(offsetX, width, zoomFactor)}px -${offset(offsetY, height, zoomFactor)}px`;
+        style.display = 'block';
     }
 });
