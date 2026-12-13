@@ -19,31 +19,32 @@ document.addEventListener('DOMContentLoaded', () => {
 
         card.tabIndex = 0;
         card.setAttribute('role', 'button');
-        card.setAttribute('aria-label', `${titleText} - ${materialText}`);
+        card.setAttribute('aria-label', `${titleText}, ${materialText}. ${imageElement.alt}`);
 
         const overlayElement = document.createElement('div');
         overlayElement.className = 'hover-meta';
         overlayElement.innerHTML = `
-            <span class="title">${titleText}</span>
+            <span class="title" lang="cs">${titleText}</span>
             <span class="material">${materialText}</span>
         `;
         card.appendChild(overlayElement);
 
         card.addEventListener('click', () => {
-            showModal(imageElement?.src || '', titleText, materialText);
+            showModal(imageElement, titleText, materialText);
         });
 
         card.addEventListener('keydown', (event) => {
             if (event.key === 'Enter' || event.key === ' ') {
                 event.preventDefault();
-                showModal(imageElement?.src || '', titleText, materialText);
+                showModal(imageElement, titleText, materialText);
             }
         });
     });
 
-    function showModal(imageSrc, titleText, materialText) {
+    function showModal(image, titleText, materialText) {
+        const imageSrc = image.src;
         modalImageElement.src = imageSrc;
-        modalImageElement.alt = titleText;
+        modalImageElement.alt = image.alt;
         zoomLensElement.style.backgroundImage = `url(${imageSrc})`;
         modalTitleElement.textContent = titleText;
         modalMaterialElement.textContent = materialText;
