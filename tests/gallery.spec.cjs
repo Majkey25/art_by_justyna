@@ -13,7 +13,14 @@ test('Escape restores focus and the next painting opens without the previous len
     const cards = page.locator('.painting-card');
     const lens = page.locator('.zoom-lens');
     await cards.first().focus();
+    const description = await cards.first().locator('img').getAttribute('alt');
+    const title = await cards.first().getAttribute('data-title');
+    const material = await cards.first().getAttribute('data-material');
+    expect(description).toBeTruthy();
+    expect(description).not.toBe(title);
+    await expect(cards.first()).toHaveAccessibleName(`${title}, ${material}. ${description}`);
     await page.keyboard.press('Enter');
+    await expect(page.locator('#modalImage')).toHaveAttribute('alt', description);
     await expect(page.getByRole('button', { name: 'Close painting' })).toBeFocused();
     await page.locator('#modalImage').hover();
     await expect(lens).toBeVisible();
